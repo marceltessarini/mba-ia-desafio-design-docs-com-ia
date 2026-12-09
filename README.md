@@ -4,6 +4,9 @@
 
 ## Ferramentas de IA utilizadas
 
+- Gemini para uso geral
+- Antigravity IDE e Gemini 4 Neon High
+
 ## Workflow adotado
 
 ## Prompts customizados

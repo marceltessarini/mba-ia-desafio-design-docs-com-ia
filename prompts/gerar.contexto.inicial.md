@@ -38,7 +38,7 @@ Tabela Markdown concisa e orientada à arquitetura com as colunas: `Demanda da F
 
 # Saída
 - Salvar o arquivo na pasta `prompts/contexto/` em formato Markdown.
-- Nome do arquivo: `contexto.inicial.<timestamp>.md`
+- Nome do arquivo: `contexto.inicial.md`
 
 # Instruções negativas
 - **NÃO** crie, edite, mova ou exclua nenhum arquivo do repositório (`src/`, `prisma/`, `tests/`, configurações ou `docs/`).
