@@ -9,7 +9,9 @@
 
 ## Workflow adotado
 
-1. Gerar o Conte
+1. Criar a prompt que gera o Documento de Contexto Arquitetural (Diagnóstico Técnico Inicial)
+- Executar a prompt e analisar o Documento de Contexto Arquitetural
+- Conferir se todos os requisitos que estão na transcrição `TRASCRICAO.md` estão mapeados no documento.
 
 ## Prompts customizados
 
@@ -30,5 +32,8 @@ conecta cada demanda da feature aos arquivos reais do repositório, classificand
 O prompt que gera o documento está em `prompts/gerar.documento.contexto.arquitetural.md`
 
 ## Iterações e ajustes
+
+### Prompt de geração de Documento de Contexto Arquitetural 
+- O prompt sofreu alguns ajustes, pois a primeira versão gerou um documento com muitos detalhes de implementação (próximos de um documento FDD), fugindo do objetivo de ser um documento de contexto arquitetural.
 
 ## Como navegar a entrega
