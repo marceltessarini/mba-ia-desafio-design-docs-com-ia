@@ -14,8 +14,8 @@
 - Executar a prompt e analisar o Documento de Contexto Arquitetural
 - Conferir se todos os requisitos que estão na transcrição `TRASCRICAO.md` estão mapeados no documento.
 2. Criar o prompt customizado para geração dos ADRs (`prompts/gerar.adrs.md`)
-- Analisar, com apoio da IA, os prompts do plugin [`adrs-management`](https://github.com/devfullcycle/claude-mkt-place/tree/main/plugins/adrs-management) fornecidos nas aulas da Full Cycle para avaliar o que fazia sentido reaproveitar versus adaptar.
-- Construir um prompt único orientado a design prospectivo (partindo de `prompts/contexto/documento.contexto.arquitetural.md`, `TRANSCRICAO.md` e do código base como referência somente leitura) para gerar os 6 ADRs principais em `docs/adrs/`.
+- Executar prompt e analisar ADRs
+- Conferir se ADRs estão conforme checklist do enunciado
 
 ## Prompts customizados
 
@@ -37,12 +37,7 @@ O prompt que gera o documento está em `prompts/gerar.documento.contexto.arquite
 
 ### Prompt de geração de ADRs (Architecture Decision Records)
 
-O prompt `prompts/gerar.adrs.md` foi construído com apoio da IA a partir da análise crítica do plugin [`adrs-management`](https://github.com/devfullcycle/claude-mkt-place/tree/main/plugins/adrs-management) fornecido pelos professores da Full Cycle (especialmente os agentes `adr-generator.md`, `adr-analyzer.md` e `adr-linker.md`). Como o material original de aula é voltado para engenharia reversa de sistemas legados extensos via análise de código e histórico de Git, foi feita uma adaptação dirigida para o cenário do desafio (decisões arquiteturais prospectivas vindas da reunião técnica):
-
-- **Reaproveitado do material da Full Cycle:** template MADR estrito de 7 seções, regras de concisão e foco na decisão (sem invadir o nível de implementação do FDD), filtro de granularidade baseado na *Regra dos 3 E's* (*Estrutural, Evidente, Estável*) e *Red Flags* contra ADRs de configuração isolada, padronização de idioma (`pt-BR` preservando termos técnicos e caminhos de arquivo) e links bidirecionais relativos entre ADRs (`Depende de` / `Relacionado a`).
-- **Adaptado/removido para o desafio:** substituição do fluxo em 4 fases (`/adr-map` → `/adr-identify` → `/adr-generate` → `/adr-link`) por um prompt único que consome `documento.contexto.arquitetural.md` e `TRANSCRICAO.md`; saída direta em `docs/adrs/ADR-NNN-titulo-em-kebab-case.md` (já numerados, sem subpastas de módulo ou `needs-input/`); remoção de dependência de `git log` e marcadores `[NEEDS INPUT]`; e flexibilização da proibição de citar módulos/classes para atender ao critério do desafio de referenciar arquivos e padrões reais do repositório.
-
-O prompt está salvo em `prompts/gerar.adrs.md` e direciona a geração dos 6 ADRs principais definidos para a feature.
+O prompt `prompts/gerar.adrs.md` foi construído com apoio da IA a partir do requisitos e critérios de aceite de `EnunciadoDesafio.md` tendo como contexto o Documento de Contexto Arquitetural, a transcrição e o código-fonte.
 
 ## Iterações e ajustes
 
@@ -50,7 +45,9 @@ O prompt está salvo em `prompts/gerar.adrs.md` e direciona a geração dos 6 AD
 - O prompt sofreu alguns ajustes, pois a primeira versão gerou um documento com muitos detalhes de implementação (próximos de um documento FDD), fugindo do objetivo de ser um documento de contexto arquitetural.
 
 ### Prompt de geração de ADRs
-- Antes da geração dos ADRs, foi feita uma revisão assistida por IA dos prompts do plugin `adrs-management` (Full Cycle) contra os critérios de aceite do `EnunciadoDesafio.md`.
-- Identificou-se que aplicar o plugin sem adaptação geraria conflitos diretos com o desafio: estrutura de pastas incompatível (`generated/{MODULE}/`, `needs-input/`, `ADR-XXX`), dependência de `git log` inaplicável a uma feature ainda não implementada, excesso de marcadores `[NEEDS INPUT]` para decisões já fechadas na transcrição e proibição absoluta de nomes de classes/módulos (que violaria o critério de referenciar código real nos ADRs). A partir desse diagnóstico, consolidou-se o prompt customizado `prompts/gerar.adrs.md`.
+- A primeira versão do prompt foi gerada com base no material da Full Cycle [`adrs-management`](https://github.com/devfullcycle/claude-mkt-place/tree/main/plugins/adrs-management). Ao avaliar o prompt notei que ele tinha mais seções do que o solicitado no trabalho, tais como **Referências** e **Fatores de Decisão**. Além disso, nas ADRs geradas, eu encontrei algumas informações que não estavam na transcrição, deduzi que tinham sido geradas por extrapolação ou excesso de dedução do modelo. Avaliei o problema com ajuda do próprio modelo e cheguei à conclusão de que o problema estava nas instruções do prompt, tais como metas fixas de linhas **100-200**, **4–6 bullets de drivers** e **3–4 prós/contras por opção**, ou seja, falta de restrições claras. Conclui que esta versão não era a mais adequada para o trabalho.
+
+- Na sequência, um outro prompt foi gerado com ajuda da IA. Solicitei que levasse em conta as instruções do enunciado do desafio e como contexto o Documento de Contexto Arquitetural, a transcrição e o código-fonte. Também foram incluídos critérios anti-alucinação. Essa versão ficou muito melhor e mais alinhada com o solicitado, além de ter gerado ADRs com o tamanho mais adequado, sem informações extras e sem deduções estranhas.
+
 
 ## Como navegar a entrega

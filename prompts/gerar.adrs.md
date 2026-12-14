@@ -55,10 +55,6 @@ Impactos benéficos concretos decorrentes diretamente da escolha.
 ### Negativas e Trade-offs
 Limitações conhecidas aceitas, custos operacionais, riscos identificados no código atual e pontos deixados conscientemente para evolução futura ou para definição no RFC/FDD.
 
-## Referências
-- **Código:** caminhos reais de arquivos, módulos, classes, métodos ou middlewares do repositório relacionados à decisão (quando aplicável).
-- **Transcrição:** timestamps e falantes no formato `[hh:mm] Nome` que fundamentam a decisão e as alternativas descartadas (facilitando o preenchimento futuro do `docs/TRACKER.md`).
-```
 
 # Critérios de Qualidade e Fidelidade (Anti-Alucinação)
 - **Zero extrapolação de justificativas:** utilize **apenas** razões, restrições, métricas e trade-offs realmente presentes em `TRANSCRICAO.md` ou verificáveis no código-fonte. **Não** complete texto com argumentos genéricos de literatura (como "reduzir curva de aprendizado", "reduzir custo de manutenção" ou SLAs não citados) apenas para encorpar o documento.
