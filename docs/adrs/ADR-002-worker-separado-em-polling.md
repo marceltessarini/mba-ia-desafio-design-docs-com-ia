@@ -10,33 +10,30 @@
 
 ## Contexto
 
-Com a persistência dos eventos de mudança de status na tabela `webhook_outbox` no MySQL (ADR-001), é necessário definir como esses registros serão lidos e disparados aos clientes B2B respeitando o limite aceitável de latência abaixo de 10 segundos.
+Com os eventos persistidos na outbox do MySQL (ADR-001), é necessário um consumidor capaz de ler e disparar as notificações dentro da latência aceitável abaixo de 10 segundos.
 
-Atualmente, o repositório possui apenas um entry-point de execução (`src/server.ts`), que sobe a API HTTP. Além disso, o MySQL não dispõe de um mecanismo nativo de notificação de processos externos equivalente ao `NOTIFY/LISTEN` do PostgreSQL, e os clientes não solicitaram garantia de ordenação global entre pedidos diferentes.
+Atualmente a aplicação executa em um único processo HTTP (`src/server.ts`), o MySQL não oferece listener nativo para notificar processos externos (como o `NOTIFY/LISTEN` do PostgreSQL) e os clientes não solicitaram garantia de ordenação global entre pedidos distintos.
 
 ## Decisão
 
-Executar o consumidor de webhooks como um **processo Node separado** da API HTTP, com novo entry-point em `src/worker.ts` (executado por script `npm run worker` em `package.json`) e lógica de processamento no módulo de webhooks (`src/modules/webhooks/webhook.worker.ts` ou `webhook.processor.ts`). O worker utiliza a mesma stack e conecta-se ao mesmo banco MySQL (`DATABASE_URL`), mas abrindo uma instância própria de `PrismaClient` (reaproveitando `createPrismaClient` em `src/config/database.ts`), visto que cada processo Node mantém seu próprio client.
+Executar o consumidor de webhooks em um **processo separado** da API HTTP, compartilhando a mesma stack e o mesmo banco MySQL com instância própria de `PrismaClient` (via `src/config/database.ts`), evitando que reinicializações da API derrubem o processamento de entregas.
 
-A leitura da `webhook_outbox` será feita por **polling em loop a cada 2 segundos**, buscando os eventos pendentes mais antigos em batch pequeno ordenados por `created_at`, disparando as requisições e atualizando o status. A operação inicial será ***single-worker***, o que garante ordering implícita por `order_id` enquanto houver uma única instância ativa.
+A leitura da outbox será feita por **polling em loop a cada 2 segundos**, processando os eventos pendentes mais antigos em lotes pequenos, o que atende com folga à meta de latência abaixo de 10 segundos (pior caso de 2 segundos validado com Produto). Inicialmente o sistema operará em modelo ***single-worker***, garantindo ordenação implícita por pedido (`order_id`).
 
 ## Alternativas Consideradas
 
-- **Rodar o worker no mesmo processo da API (`src/server.ts`) (descartada):** acopla a disponibilidade do processamento de webhooks ao ciclo de vida da API; se a instância da API reiniciar, o worker cai junto.
-- **Triggers do MySQL para acionamento reativo (descartada):** triggers no MySQL executam apenas SQL e não notificam processos externos nativamente (ao contrário do `NOTIFY/LISTEN` do PostgreSQL); acionar o worker exigiria improvisos como escrita em arquivo ou chamadas a endpoints externos, enquanto o polling de 2 segundos já atende com folga o requisito de `< 10s`.
-- **Múltiplos workers em paralelo com particionamento por `order_id` ou lock pessimista (adiada):** foi avaliada como problema futuro; na fase atual os clientes não pediram garantia de ordering global e o modelo *single-worker* evita essa complexidade inicial.
+- **Executar o worker dentro da mesma instância da API (`src/server.ts`) (descartada):** qualquer reinicialização da API interromperia o worker junto.
+- **Triggers no MySQL para disparo reativo (descartada):** triggers no MySQL executam apenas SQL e não notificam processos externos nativamente, exigindo improvisos frágeis quando o polling de 2 segundos já atende o SLA.
+- **Múltiplos workers em paralelo com particionamento por `order_id` ou lock pessimista (adiada):** complexidade desnecessária no momento, já que clientes não exigiram ordenação global e a escala horizontal fica para uma fase futura.
 
 ## Consequências
 
 ### Positivas
 
-- Desacopla o ciclo de vida operacional do worker do servidor HTTP (`src/server.ts`), evitando que reinicializações da API derrubem o processamento da fila.
-- Atende ao SLA acordado (`< 10s`) com latência mínima de 2 segundos no pior caso do ciclo de polling, validada com Produto.
-- Mantém a mesma base de código, banco de dados e stack Prisma/Node, entregando ordering implícita por `order_id` sem locks distribuídos.
+- Isola o ciclo de vida operacional do worker em relação à API HTTP sem introduzir nova stack ou banco adicional.
+- Atende ao SLA acordado (`< 10s`) com mecanismo simples de polling e ordenação implícita por pedido.
 
 ### Negativas e Trade-offs
 
-- **Limitação conhecida de ordenação:** não há garantia de ordering global; a ordering por `order_id` só é preservada enquanto o sistema operar como *single-worker*. Escalar para múltiplas instâncias no futuro exigirá particionamento por `order_id` ou lock pessimista.
-- Introduz um segundo processo a ser operado em paralelo à API e consultas periódicas a cada 2 segundos no MySQL.
-- No código existente, `src/config/env.ts` valida variáveis exclusivas da API (como `JWT_SECRET`) no carregamento do módulo, o que acopla o ambiente do worker caso ele importe `src/config/database.ts` ou `src/shared/logger/index.ts` sem ajuste.
-- Permanecem em aberto para definição no RFC/FDD o tamanho exato do batch de polling, a recuperação de eventos eventualmente presos em `processando` após queda do worker e a avaliação futura de *rate limiting* de saída (mantido em observação).
+- **Limitação conhecida de ordenação:** não há garantia de ordenação global, e a ordenação por `order_id` só se mantém enquanto operar como *single-worker*; escalar para múltiplos workers no futuro exigirá particionamento ou lock pessimista.
+- Adiciona um segundo processo a operar em paralelo à API e consultas periódicas constantes a cada 2 segundos no MySQL.

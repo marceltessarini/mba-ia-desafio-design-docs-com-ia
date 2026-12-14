@@ -10,34 +10,30 @@
 
 ## Contexto
 
-Os disparos de webhook ocorrem para endpoints externos operados pelos clientes B2B, que estão sujeitos a lentidão, falhas temporárias de rede e manutenções planejadas — na reunião foi citado histórico de clientes com indisponibilidade de cerca de duas horas em manutenção planejada. Também é possível que um cliente fique definitivamente offline.
+As notificações de webhook dependem da disponibilidade de servidores externos mantidos pelos clientes B2B, onde já foram observadas janelas de manutenção planejada de cerca de duas horas, além de possíveis indisponibilidades definitivas.
 
-O sistema precisava de uma política clara de timeout, retentativas, tratamento de falhas permanentes e reprocessamento manual controlado, evitando tanto a perda prematura de eventos quanto o acúmulo infinito na tabela `webhook_outbox`.
+Era necessário definir uma política de retentativas capaz de absorver quedas temporárias sem manter eventos pendurados indefinidamente na outbox principal, além de um mecanismo seguro e auditável para tratar falhas permanentes.
 
 ## Decisão
 
-Adotar **timeout HTTP de 10 segundos** por tentativa (respostas acima de 10s são tratadas como falha e marcadas para retry) e **política de retry com backoff exponencial de 5 tentativas** na progressão **`1m / 5m / 30m / 2h / 12h`** — totalizando quase 15 horas entre a primeira falha e a última tentativa.
+Adotar **política de retry com backoff exponencial de 5 tentativas** na progressão **`1m / 5m / 30m / 2h / 12h`** (janela total próxima de 15 horas entre a primeira falha e a última tentativa). Esgotadas as tentativas, o evento é considerado falha permanente e movido para uma **Dead Letter Queue (DLQ) em tabela separada**, preservando evidência para investigação e reprocessamento.
 
-Esgotadas as tentativas, o evento é considerado falha permanente e movido para uma **Dead Letter Queue (DLQ) em tabela separada** (`webhook_dead_letter`), armazenando o payload, o motivo da falha e o timestamp. O reprocessamento será manual por meio do endpoint administrativo `POST /admin/webhooks/dead-letter/:id/replay`, que recoloca o evento na outbox como pendente. Esse endpoint exige obrigatoriamente a role `ADMIN` (reaproveitando `authenticate` e `requireRole` em `src/middlewares/auth.middleware.ts`) e deve registrar em log quem executou o replay para auditoria (`req.user.id`).
+O reprocessamento de eventos na DLQ será **manual** via operação administrativa que recoloca o evento na outbox como pendente, restrita obrigatoriamente à role **`ADMIN`** (reutilizando `requireRole` em `src/middlewares/auth.middleware.ts`) e com registro em log de quem acionou o replay para auditoria.
 
 ## Alternativas Consideradas
 
-- **Retry indefinido com backoff (descartada):** faria eventos de clientes que saíram do ar definitivamente ficarem pendurados para sempre no ciclo de processamento.
-- **Política mais agressiva de 3 tentativas (descartada):** encerraria as tentativas em cerca de 30 minutos, descartando notificações durante janelas reais de manutenção planejada de ~2 horas já observadas em clientes.
-- **Marcar falha permanente como `failed` na própria `webhook_outbox` (descartada):** manter a DLQ em uma tabela separada (`webhook_dead_letter`) deixa a leitura da outbox principal mais limpa e preserva evidência dedicada para debug e reprocessamento.
+- **Retry indefinido com backoff (descartada):** deixaria eventos pendurados para sempre caso um cliente ficasse definitivamente fora do ar.
+- **Política agressiva de 3 tentativas (descartada):** encerraria as tentativas em cerca de 30 minutos, descartando eventos durante janelas reais de manutenção planejada de ~2 horas.
+- **Marcar falha permanente apenas na própria tabela da outbox (descartada):** manter uma tabela separada de DLQ deixa a leitura da outbox principal mais limpa e isola evidências para debug e reprocessamento.
 
 ## Consequências
 
 ### Positivas
 
-- A janela aproximada de 15 horas absorve indisponibilidades temporárias e manutenções planejadas dos clientes sem manter eventos eternamente na fila.
-- O timeout de 10 segundos impede que clientes lentos bloqueiem o worker por tempo indeterminado.
-- A tabela `webhook_dead_letter` mantém a `webhook_outbox` enxuta para o polling e guarda evidência (payload, motivo da falha e timestamp) para investigação e replay manual.
-- O controle por `requireRole('ADMIN')` com log de auditoria impede que operadores comuns manipulem a fila de entregas.
+- Cobre com folga indisponibilidades temporárias e manutenções planejadas (~2 horas) sem acumular eventos infinitamente.
+- Mantém a outbox principal enxuta para o polling e garante controle administrativo auditado sobre reprocessamentos.
 
 ### Negativas e Trade-offs
 
-- Eventos que falharem por mais de ~15 horas dependem de intervenção manual de um administrador para replay; o envio de e-mail como fallback de alerta ao cliente ficou fora de escopo desta fase.
-- No código atual, `src/routes/index.ts` monta todas as rotas sob `/api/v1` e não possui namespace `/admin`, exigindo definir o encaixe exato da rota de replay.
-- **Risco pré-existente no código:** `POST /api/v1/auth/register` (`src/modules/auth/auth.routes.ts` e `src/modules/auth/auth.schemas.ts`) é público e permite criar usuários com `role: ADMIN`, o que enfraquece a barreira de privilégio do endpoint de replay se mantido aberto em produção.
-- Ficam em aberto para o RFC/FDD a desambiguação de contagem entre 5 execuções totais versus 1 inicial + 5 retries, quais status HTTP disparam retry versus falha imediata e a política de retenção/limite de replays da DLQ.
+- Indisponibilidades superiores a ~15 horas exigem intervenção manual de um administrador para reenviar os eventos, uma vez que notificações por e-mail como fallback foram adiadas para fase futura.
+- Introduz uma tabela adicional (DLQ) e um fluxo administrativo dedicado para operação e suporte.

@@ -9,35 +9,28 @@
 
 ## Contexto
 
-O repositório atual já segue uma organização modular clara em `src/modules/` (`auth`, `users`, `customers`, `products` e `orders`), estruturando cada domínio com `controller`, `service`, `repository`, `routes` e `schemas`. A codebase também já centraliza o tratamento de erros (`AppError`, subclasses específicas e `errorMiddleware`), a validação com Zod (`validate`), o logging estruturado com Pino (`logger` e `requestLogger`), a paginação (`paginated` em `src/shared/http/response.ts`) e o controle de acesso por JWT e perfil (`authenticate` e `requireRole`).
+O repositório base já estabelece uma arquitetura modular consistente em `src/modules/` (separando rotas, controladores, serviços, repositórios e schemas) e centraliza componentes transversais maduros: hierarquia `AppError` (`src/shared/errors/app-error.ts`), tratamento de erros em `errorMiddleware` (`src/middlewares/error.middleware.ts`), validação com Zod (`src/middlewares/validate.middleware.ts`), autenticação e RBAC (`authenticate` e `requireRole` em `src/middlewares/auth.middleware.ts`) e logging estruturado com Pino (`src/shared/logger/index.ts`).
 
-Para adicionar o módulo de webhooks (CRUD de configuração, histórico de entregas, replay administrativo de DLQ e lógica do worker) dentro da estimativa de três sprints, era necessário definir se o novo domínio seguiria integralmente essas convenções ou introduziria novos mecanismos próprios.
+Para incorporar o domínio de webhooks sem fragmentar a base de código, era necessário decidir entre seguir integralmente esses padrões ou adotar mecanismos novos específicos para a feature.
 
 ## Decisão
 
-Adotar **reuso máximo dos padrões já existentes no repositório**, implementando o novo domínio em **`src/modules/webhooks/`** com a mesma estrutura modular dos demais módulos (`controller`, `service`, `repository`, `routes` e `schemas`, acrescida da lógica do worker em `webhook.worker.ts` ou `webhook.processor.ts`), montado em `src/app.ts` e `src/routes/index.ts`.
+Adotar **reuso máximo dos padrões já existentes no repositório**, estruturando o domínio de webhooks como mais um módulo em `src/modules/` seguindo a mesma organização dos demais domínios.
 
-O módulo reutilizará integralmente:
-- **Erros:** hierarquia baseada em `AppError` (`src/shared/errors/app-error.ts`) e tratamento centralizado pelo `errorMiddleware` (`src/middlewares/error.middleware.ts`), adotando o **prefixo `WEBHOOK_`** para todos os códigos de erro do módulo (ex.: `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL`, `WEBHOOK_SECRET_REQUIRED`), no mesmo padrão de `INSUFFICIENT_STOCK` e `INVALID_STATUS_TRANSITION`.
-- **Logging:** logger Pino já presente em `src/shared/logger/index.ts`, sem adicionar nova biblioteca de logging.
-- **Validação e controle de acesso:** schemas Zod com `validate` (`src/middlewares/validate.middleware.ts`), autenticação JWT com `authenticate` no CRUD (recebendo `customer_id` no body ou path, pois o JWT atual não contém `customerId`) e `requireRole('ADMIN')` (`src/middlewares/auth.middleware.ts`) no replay manual de DLQ.
+A feature reutilizará `AppError` com códigos de erro padronizados pelo **prefixo `WEBHOOK_`**, `errorMiddleware` centralizado, schemas Zod via `validate`, logger `Pino` (sem nova biblioteca de logging) e `authenticate`/`requireRole` (com qualquer role autenticada no CRUD de configuração nesta fase e `ADMIN` obrigatório no replay da DLQ).
 
 ## Alternativas Consideradas
 
-- **Introduzir novas bibliotecas de logging ou mecanismos próprios de erro/estrutura para webhooks (descartada):** a reunião decidiu explicitamente não adicionar nada novo onde o projeto já possui `Pino`, `AppError`, `errorMiddleware`, schemas Zod e organização modular estabelecidos.
+- **Introduzir novas bibliotecas de logging ou mecanismos próprios de tratamento de erros e organização para webhooks (descartada):** a reunião decidiu explicitamente não introduzir nada novo onde a codebase já possui Pino, `AppError`, `errorMiddleware`, Zod e padrão modular consolidados.
 
 ## Consequências
 
 ### Positivas
 
-- Reaproveita o `errorMiddleware` centralizado (que já trata `AppError`, `ZodError` e erros do Prisma), o logger `Pino`, o middleware `validate` e o `requireRole` já existentes na aplicação.
-- Mantém o módulo `src/modules/webhooks/` alinhado à organização e convenção de códigos de erro dos demais módulos do repositório.
-- Evita adicionar novas dependências de logging ou tratamento de erros ao projeto.
+- Reaproveita o tratamento centralizado de erros (`AppError`, Zod e Prisma), o logging com Pino, a validação e o controle de acesso já presentes na aplicação, mantendo consistência entre todos os módulos.
+- Evita novas dependências de infraestrutura de aplicação para logging ou tratamento de erros.
 
 ### Negativas e Trade-offs
 
-- **Adaptações pontuais necessárias no código compartilhado (identificadas na análise do repositório):**
-  - `NotFoundError` em `src/shared/errors/http-errors.ts` hoje fixa o código `NOT_FOUND` sem parâmetro de código customizado; emitir `WEBHOOK_NOT_FOUND` exigirá criar subclasse específica de `AppError` (como `InvalidStatusTransitionError`) ou estender `NotFoundError`.
-  - `src/shared/logger/index.ts` fixa o nome do serviço para a API e ainda não mascara secrets de webhook nem `X-Signature` em `redactPaths`, exigindo ajustes para suportar o worker e os requisitos de segurança (ADR-005).
-  - `src/routes/index.ts` concentra todas as rotas sob `/api/v1` e ainda não possui namespace `/admin`, exigindo fechamento explícito das rotas no RFC/FDD.
-- Como o modelo atual de autenticação (`src/middlewares/auth.middleware.ts` e `prisma/schema.prisma`) não vincula `User` a `Customer`, o CRUD de webhooks inicialmente aceita qualquer role autenticada informando `customer_id` no body ou path, deixando o endurecimento de autorização por cliente para etapa posterior.
+- Herda restrições atuais dos componentes compartilhados — em especial a ausência de vínculo entre `User` e `Customer` no modelo de autenticação vigente (`src/middlewares/auth.middleware.ts` e `prisma/schema.prisma`), o que leva o CRUD de webhooks a aceitar qualquer role autenticada nesta primeira fase, adiando o endurecimento de autorização por cliente.
+- Reuso de utilitários compartilhados (erros, logger e roteamento) demandará ajustes pontuais de extensibilidade durante a implementação detalhada.

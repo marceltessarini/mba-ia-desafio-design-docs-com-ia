@@ -9,36 +9,30 @@
 
 ## Contexto
 
-Três clientes B2B (Atlas Comercial, MaxDistribuição e Nova Cargo) solicitaram notificações com latência abaixo de 10 segundos quando o status de seus pedidos mudar, para substituir o polling periódico atual em `GET /orders`. A aplicação atual não possui mecanismo de notificação externa, eventos ou filas.
+Clientes B2B (Atlas Comercial, MaxDistribuição e Nova Cargo) precisam receber notificações em tempo real (latência abaixo de 10 segundos) sempre que o status de seus pedidos mudar, eliminando o polling periódico que hoje realizam na API de pedidos.
 
-No código existente, a mudança de status ocorre na transação Prisma de `OrderService.changeStatus` (`src/modules/orders/order.service.ts`), que valida a máquina de estados (`src/modules/orders/order.status.ts`), atualiza `orders`, grava o histórico em `order_status_history` e movimenta o estoque em `products` (decrementando em `PENDING -> PAID` e repondo em cancelamentos a partir de `PAID` ou `PROCESSING`). Como o time é pequeno e já opera sobre MySQL com Prisma, era necessário desacoplar a entrega HTTP dessa transação sem introduzir nova infraestrutura nem perder consistência entre o status persistido e o evento emitido.
+No sistema atual, toda mudança de status ocorre na transação Prisma de `OrderService.changeStatus` (`src/modules/orders/order.service.ts`), que valida a máquina de estados (`src/modules/orders/order.status.ts`), atualiza o pedido, grava o histórico de status e movimenta o estoque. Como o time é pequeno e já opera sobre MySQL via `prisma/schema.prisma`, era necessário registrar os eventos de notificação de forma atômica sem acoplar chamadas HTTP externas a essa transação nem introduzir nova infraestrutura.
 
 ## Decisão
 
-Adotar o **padrão Transactional Outbox no MySQL**, gravando cada evento em uma tabela dedicada (`webhook_outbox`) dentro da mesma transação Prisma (`TxClient`) de `OrderService.changeStatus`. Se a inserção na outbox falhar, toda a transação sofre rollback; se a transação principal for confirmada, o registro do evento fica garantido no banco.
+Adotar o **padrão *Transactional Outbox* no MySQL**, persistindo cada evento de mudança de status em uma tabela de outbox dentro da mesma transação SQL de `OrderService.changeStatus`. Se a transação principal confirmar, o evento está garantidamente gravado; se ocorrer rollback, o evento é desfeito junto.
 
-A integração em `OrderService.changeStatus` será feita via função pura recebendo o cliente transacional `tx` (proposta como `publishWebhookEvent(tx, order, fromStatus, toStatus)`), sem injetar o repository completo de webhooks em `OrderService`. Ficam ainda definidas as seguintes regras na inserção:
-- **Filtro na inserção:** apenas gravar evento na `webhook_outbox` se houver webhook ativo do cliente assinando o novo status, economizando linhas na tabela.
-- **Snapshot do payload:** persistir o payload JSON já renderizado no momento da inserção (enxuto, sem `items` e com limite máximo de 64KB, falhando com erro caso ultrapasse), refletindo o estado exato do pedido naquela transição.
-- **Chave e índices:** chave primária em UUID (seguindo o padrão de `prisma/schema.prisma`) e índices sobre o campo de status da outbox (`pendente`, `processando`, `falhou`, `entregue`) e sobre `created_at`.
+A inserção ocorre já filtrada pelos status assinados pelos webhooks do cliente (evitando gravar eventos sem assinantes), persiste um **snapshot do evento** renderizado no instante da mudança de status (preservando o estado daquele momento mesmo que o pedido mude depois), utiliza UUID como identificador (padrão de `prisma/schema.prisma`) e mantém baixo acoplamento com o domínio de pedidos ao receber apenas o contexto transacional, sem injetar o repositório completo de webhooks em `OrderService`.
 
 ## Alternativas Consideradas
 
-- **Disparo HTTP síncrono dentro de `OrderService.changeStatus` (descartada):** a transação atual já realiza múltiplas escritas (`orders`, `order_status_history` e estoque). Adicionar uma chamada HTTP síncrona faria um cliente lento travar mudanças de status de outros pedidos e criaria um impasse quando o cliente estivesse fora do ar, já que não é aceitável dar rollback na mudança de status por indisponibilidade externa.
-- **Redis Streams / Redis Cluster (descartada):** exigiria subir e operar nova infraestrutura de mensageria para um time pequeno, sendo avaliada na reunião como *overengineering* diante do fato de o MySQL existente já resolver o problema via outbox.
+- **Disparo HTTP síncrono em `OrderService.changeStatus` (descartada):** a transação de mudança de status já é pesada; um cliente lento travaria outros pedidos e um cliente indisponível criaria impasse, pois não é aceitável dar rollback na mudança de status por falha externa.
+- **Redis Streams / Redis Cluster (descartada):** exigiria subir e operar nova infraestrutura de mensageria para um time pequeno, considerado *overengineering* quando o MySQL existente já resolve via outbox.
 
 ## Consequências
 
 ### Positivas
 
-- Garante atomicidade entre a mudança de status do pedido e o registro do evento de notificação, eliminando inconsistência entre banco e fila de envio.
-- Reaproveita o MySQL já utilizado pela aplicação, sem adicionar novos componentes de infraestrutura.
-- Mantém `OrderService` desacoplado do repositório de webhooks ao receber apenas uma função pura com o `tx` da transação atual.
-- A filtragem na inserção evita registros desnecessários na outbox e o snapshot preserva o estado do pedido no instante exato da transição.
+- Garante consistência atômica entre a mudança de status do pedido e o registro do evento de notificação.
+- Reaproveita o MySQL existente sem introduzir novos componentes de infraestrutura.
+- Evita registros desnecessários com o filtro na inserção e preserva fidelidade histórica com o snapshot do evento.
 
 ### Negativas e Trade-offs
 
-- A tabela `webhook_outbox` crescerá continuamente enquanto o arquivamento automático de registros entregues (mencionado como referência de ~30 dias, porém explicitamente deixado fora do escopo desta feature) não for implementado.
-- Falhas na gravação ou validação da outbox (como payload acima de 64KB) dentro da transação causarão rollback da mudança de status do pedido.
-- No código atual, `OrderService.changeStatus` opera sem lock pessimista ou controle de concorrência otimista, e `CustomerService.delete` (`src/modules/customers/customer.service.ts`) realiza remoção física de clientes — pontos que exigem cuidado na modelagem das relações no `prisma/schema.prisma`.
-- Permanece em aberto para o RFC/FDD a lista definitiva dos "campos básicos da order" além de `total_cents` e a confirmação de se `OrderService.create` (status inicial `PENDING`, fora de `changeStatus`) deve emitir evento.
+- A tabela de outbox cresce continuamente enquanto o arquivamento de eventos entregues (explicitamente fora do escopo desta fase) não for implementado.
+- Qualquer erro na gravação da outbox dentro da transação provoca rollback da mudança de status do pedido.

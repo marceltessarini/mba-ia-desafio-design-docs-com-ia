@@ -16,6 +16,7 @@
 2. Criar o prompt customizado para geração dos ADRs (`prompts/gerar.adrs.md`)
 - Executar prompt e analisar ADRs
 - Conferir se ADRs estão conforme checklist do enunciado
+- Conferir se cada ADR responde a questão principal **Por que decidimos exatamente assim?** e se não há informações que extrapolem o escopo do ADR, tais como detalhes de implementação que deveriam constar em um RFC/FDD.
 3. Criar e executar o prompt de Tracker de Rastreabilidade (`prompts/gerar.tracker.rastreabilidade.md`) para os ADRs
 - Mapear cada item dos 6 ADRs em `docs/TRACKER.md` contra `TRANSCRICAO.md` e o código-fonte, salvando o relatório de auditoria em `.generated/relatorio.tracker.20261214-154043.md`.
 - **Objetivo de rastreabilidade dos ADRs atingido** (metas do enunciado superadas):
@@ -57,8 +58,9 @@ O prompt `prompts/gerar.tracker.rastreabilidade.md` audita incrementalmente os d
 ### Prompt de geração de ADRs
 - A primeira versão do prompt foi gerada com base no material da Full Cycle [`adrs-management`](https://github.com/devfullcycle/claude-mkt-place/tree/main/plugins/adrs-management). Ao avaliar o prompt notei que ele tinha mais seções do que o solicitado no trabalho, tais como **Referências** e **Fatores de Decisão**. Além disso, nas ADRs geradas, eu encontrei algumas informações que não estavam na transcrição, deduzi que tinham sido geradas por extrapolação ou excesso de dedução do modelo. Avaliei o problema com ajuda do próprio modelo e cheguei à conclusão de que o problema estava nas instruções do prompt, tais como metas fixas de linhas **100-200**, **4–6 bullets de drivers** e **3–4 prós/contras por opção**, ou seja, falta de restrições claras. Conclui que esta versão não era a mais adequada para o trabalho.
 
-- Na sequência, um outro prompt foi gerado com ajuda da IA. Solicitei que levasse em conta as instruções do enunciado do desafio e como contexto o Documento de Contexto Arquitetural, a transcrição e o código-fonte. Também foram incluídos critérios anti-alucinação. Essa versão ficou muito melhor e mais alinhada com o solicitado, além de ter gerado ADRs com o tamanho mais adequado, sem informações extras e sem deduções estranhas.
+- Já na segunda versão, um outro prompt foi gerado com ajuda da IA. Solicitei que levasse em conta as instruções do enunciado do desafio e como contexto o Documento de Contexto Arquitetural, a transcrição e o código-fonte. Também foram incluídos critérios anti-alucinação. Essa versão ficou muito melhor e mais alinhada ao que foi solicitado, além de ter gerado ADRs com o tamanho mais adequado, sem informações extras e sem deduções estranhas.
 - Durante a revisão dos ADRs, também removi a seção `## Referências` do `prompts/gerar.adrs.md` para concentrar a rastreabilidade formal exclusivamente em `docs/TRACKER.md`.
+- Na última revisão dos ADRs (terceira versão do prompt), notei que o texto ainda trazia detalhes de implementação típicos de FDD (assinaturas de função, endpoints literais, arquivos futuros e validações secundárias) e pendências abertas que pertencem ao RFC. Com apoio do Gemini 4 Neon High, identifiquei os trechos frouxos do prompt e uma nova versão dele foi gerada com restrições claras por categoria e exemplos do projeto, mantendo os 6 ADRs enxutos e focados estritamente em **"Por que decidimos exatamente assim?"**.
 
 ### Prompt de geração do Tracker de Rastreabilidade
 - A primeira execução foi feita com o prompt curto abaixo, voltado apenas aos ADRs:
