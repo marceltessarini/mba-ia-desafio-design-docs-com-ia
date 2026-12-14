@@ -18,7 +18,7 @@
 - Conferir se ADRs estão conforme checklist do enunciado
 - Conferir se cada ADR responde a questão principal **Por que decidimos exatamente assim?** e se não há informações que extrapolem o escopo do ADR, tais como detalhes de implementação que deveriam constar em um RFC/FDD.
 3. Criar e executar o prompt de Tracker de Rastreabilidade (`prompts/gerar.tracker.rastreabilidade.md`) para os ADRs
-- Mapear cada item dos 6 ADRs em `docs/TRACKER.md` contra `TRANSCRICAO.md` e o código-fonte, salvando o relatório de auditoria em `.generated/relatorio.tracker.20261214-154043.md`.
+- Mapear cada item dos 6 ADRs em `docs/TRACKER.md` contra `TRANSCRICAO.md` e o código-fonte, salvando o relatório de auditoria em `.generated/relatorio.tracker.20261214-204914.md`.
 - **Objetivo de rastreabilidade dos ADRs atingido** (metas do enunciado superadas):
   - **Cobertura geral:** **88,5%** (54 de 61 itens identificáveis; todos os 6 ADRs entre 81,8% e 92,3%, acima da meta de ≥ 80%).
   - **Fontes:** **79,6% `TRANSCRICAO`** (43 linhas válidas no formato `[hh:mm] Nome`, meta ≥ 70%) e **11 linhas `CODIGO`** (11 arquivos reais verificados, meta ≥ 5).
@@ -60,6 +60,7 @@ O prompt `prompts/gerar.tracker.rastreabilidade.md` audita incrementalmente os d
 
 - Já na segunda versão, um outro prompt foi gerado com ajuda da IA. Solicitei que levasse em conta as instruções do enunciado do desafio e como contexto o Documento de Contexto Arquitetural, a transcrição e o código-fonte. Também foram incluídos critérios anti-alucinação. Essa versão ficou muito melhor e mais alinhada ao que foi solicitado, além de ter gerado ADRs com o tamanho mais adequado, sem informações extras e sem deduções estranhas.
 - Durante a revisão dos ADRs, também removi a seção `## Referências` do `prompts/gerar.adrs.md` para concentrar a rastreabilidade formal exclusivamente em `docs/TRACKER.md`.
+
 - Na última revisão dos ADRs (terceira versão do prompt), notei que o texto ainda trazia detalhes de implementação típicos de FDD (assinaturas de função, endpoints literais, arquivos futuros e validações secundárias) e pendências abertas que pertencem ao RFC. Com apoio do Gemini 4 Neon High, identifiquei os trechos frouxos do prompt e uma nova versão dele foi gerada com restrições claras por categoria e exemplos do projeto, mantendo os 6 ADRs enxutos e focados estritamente em **"Por que decidimos exatamente assim?"**.
 
 ### Prompt de geração do Tracker de Rastreabilidade
