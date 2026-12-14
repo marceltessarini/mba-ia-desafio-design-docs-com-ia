@@ -12,17 +12,23 @@
 
 1. Criar a prompt que gera o Documento de Contexto Arquitetural (Diagnóstico Técnico Inicial)
 - Executar a prompt e analisar o Documento de Contexto Arquitetural
-- Conferir se todos os requisitos que estão na transcrição `TRASCRICAO.md` estão mapeados no documento.
+- Conferir se todos os requisitos que estão na transcrição `TRANSCRICAO.md` estão mapeados no documento.
 2. Criar o prompt customizado para geração dos ADRs (`prompts/gerar.adrs.md`)
 - Executar prompt e analisar ADRs
 - Conferir se ADRs estão conforme checklist do enunciado
+3. Criar e executar o prompt de Tracker de Rastreabilidade (`prompts/gerar.tracker.rastreabilidade.md`) para os ADRs
+- Mapear cada item dos 6 ADRs em `docs/TRACKER.md` contra `TRANSCRICAO.md` e o código-fonte, salvando o relatório de auditoria em `.generated/relatorio.tracker.20261214-154043.md`.
+- **Objetivo de rastreabilidade dos ADRs atingido** (metas do enunciado superadas):
+  - **Cobertura geral:** **88,5%** (54 de 61 itens identificáveis; todos os 6 ADRs entre 81,8% e 92,3%, acima da meta de ≥ 80%).
+  - **Fontes:** **79,6% `TRANSCRICAO`** (43 linhas válidas no formato `[hh:mm] Nome`, meta ≥ 70%) e **11 linhas `CODIGO`** (11 arquivos reais verificados, meta ≥ 5).
+  - **Auditoria anti-alucinação:** **0 itens sem origem verificável**; os 7 itens deixados sem linha própria são apenas ponteiros de questões em aberto para o RFC/FDD ou referências cruzadas já rastreadas em outro ADR.
 
 ## Prompts customizados
 
 
 ### Prompt de geração de Documento de Contexto Arquitetural (Diagnóstico Técnico Inicial)
 
-O Documento de Contexto Arquitetural `prompts/contexto/documento.contexto.arquitetural.md` consolida o cruzamento entre a arquitetura atual do sistema legado e os requisitos, decisões e restrições discutidos na transcrição da reunião técnica para a implementação do Sistema de Webhooks de Notificação de Pedidos. Ele está estrutura do três dimensões complementares:
+O Documento de Contexto Arquitetural `prompts/contexto/documento.contexto.arquitetural.md` consolida o cruzamento entre a arquitetura atual do sistema legado e os requisitos, decisões e restrições discutidos na transcrição da reunião técnica para a implementação do Sistema de Webhooks de Notificação de Pedidos. Ele está estruturado em três dimensões complementares:
 
 - Mapa da Arquitetura Atual
 Identifica a topologia modular, o modelo de dados,mudança de status de pedidos e os padrões transversais existentes, destacando também divergências e riscos pré-existentes.
@@ -39,6 +45,10 @@ O prompt que gera o documento está em `prompts/gerar.documento.contexto.arquite
 
 O prompt `prompts/gerar.adrs.md` foi construído com apoio da IA a partir do requisitos e critérios de aceite de `EnunciadoDesafio.md` tendo como contexto o Documento de Contexto Arquitetural, a transcrição e o código-fonte.
 
+### Prompt de geração do Tracker de Rastreabilidade
+
+O prompt `prompts/gerar.tracker.rastreabilidade.md` audita incrementalmente os documentos do pacote contra `TRANSCRICAO.md` e o código base, atualiza a tabela em `docs/TRACKER.md` no formato exigido pelo enunciado e salva em `.generated/` um relatório em Markdown com cobertura por arquivo, itens excluídos e auditoria anti-alucinação (itens sem origem verificável).
+
 ## Iterações e ajustes
 
 ### Prompt de geração de Documento de Contexto Arquitetural 
@@ -48,6 +58,23 @@ O prompt `prompts/gerar.adrs.md` foi construído com apoio da IA a partir do req
 - A primeira versão do prompt foi gerada com base no material da Full Cycle [`adrs-management`](https://github.com/devfullcycle/claude-mkt-place/tree/main/plugins/adrs-management). Ao avaliar o prompt notei que ele tinha mais seções do que o solicitado no trabalho, tais como **Referências** e **Fatores de Decisão**. Além disso, nas ADRs geradas, eu encontrei algumas informações que não estavam na transcrição, deduzi que tinham sido geradas por extrapolação ou excesso de dedução do modelo. Avaliei o problema com ajuda do próprio modelo e cheguei à conclusão de que o problema estava nas instruções do prompt, tais como metas fixas de linhas **100-200**, **4–6 bullets de drivers** e **3–4 prós/contras por opção**, ou seja, falta de restrições claras. Conclui que esta versão não era a mais adequada para o trabalho.
 
 - Na sequência, um outro prompt foi gerado com ajuda da IA. Solicitei que levasse em conta as instruções do enunciado do desafio e como contexto o Documento de Contexto Arquitetural, a transcrição e o código-fonte. Também foram incluídos critérios anti-alucinação. Essa versão ficou muito melhor e mais alinhada com o solicitado, além de ter gerado ADRs com o tamanho mais adequado, sem informações extras e sem deduções estranhas.
+- Durante a revisão dos ADRs, também removi a seção `## Referências` do `prompts/gerar.adrs.md` para concentrar a rastreabilidade formal exclusivamente em `docs/TRACKER.md`.
+
+### Prompt de geração do Tracker de Rastreabilidade
+- A primeira execução foi feita com o prompt curto abaixo, voltado apenas aos ADRs:
+
+```markdown
+Ler os ADRs em docs/adrs
+
+Para cada ADR, realizar o tracker de rastreabilidade descrito em "5. Tracker de Rastreabilidade" do enunciado `EnunciadoDesafio.md`
+
+Após criar/editar a tabela de rastreabilidade, gerar um relatório informando:
+
+1. Cobertura mínima de cada arquivo.
+2. O que ficou de fora.
+```
+
+- Depois, esse prompt foi melhorado com ajuda da IA tendo como base `EnunciadoDesafio.md` e consolidado em `prompts/gerar.tracker.rastreabilidade.md` para funcionar de forma incremental (preservando linhas ao adicionar RFC, FDD e PRD), exigir validação literal de timestamps/caminhos reais, incluir seção de auditoria anti-alucinação e salvar o relatório automaticamente em `.generated/`.
 
 
 ## Como navegar a entrega
