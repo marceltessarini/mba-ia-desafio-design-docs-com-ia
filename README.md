@@ -101,5 +101,9 @@ Após criar/editar a tabela de rastreabilidade, gerar um relatório informando:
   - Remoção da sigla `RBAC` (não dita na reunião) e correção da imprecisão que misturava restrição por role com isolamento por cliente no recorte de fora de escopo do CRUD de webhooks.
   - Remoção de extrapolações operacionais não mencionadas na reunião (*"monitoramento"* e *"reinício automático"*) e de detalhe de variável de ambiente (`DATABASE_URL`) em *Impactos no sistema existente*, mantendo apenas o processo separado sobre a mesma stack e o mesmo banco com instância própria de `PrismaClient`.
 
+### RFC.md
+
+- Na revisão visual da seção **5. Fluxos e Diagramas**, identifiquei que o diagrama de sequência único omitia o cadastro do webhook/entrega da secret e deixava implícita a filtragem por status na inserção da outbox. A seção foi dividida em dois diagramas de sequência complementares: **Fluxo 1** (cadastro via API com URL `https`, lista de status, geração/retorno da secret única e rotação com *grace period* de 24h) e **Fluxo 2** (mudança de status explicitando a consulta aos webhooks assinantes antes da inserção condicional na outbox, polling de 2s, disparo assinado, retry/DLQ e replay `ADMIN`).
+
 
 ## Como navegar a entrega

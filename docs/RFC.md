@@ -56,24 +56,53 @@ A proposta articula seis decisões arquiteturais complementares já formalizadas
 
 ## 5. Fluxos e Diagramas
 
-### Fluxo Arquitetural Ponta a Ponta
+### Fluxo 1 — Cadastro de Webhook e Gestão de Secret
+
+```mermaid
+sequenceDiagram
+    participant User as Usuário Autenticado (Operador / Representante)
+    participant API as API REST (OMS)
+    participant DB as MySQL (Webhooks)
+
+    User->>API: Cadastra webhook (JWT + customer_id, URL https e lista de status)
+    API->>API: Valida JWT, URL HTTPS obrigatória e existência do customer
+    API->>API: Gera secret única para o endpoint
+    API->>DB: Persiste configuração (customer_id, URL, secret, status assinados, ativo)
+    DB-->>API: Confirma cadastro
+    API-->>User: Retorna dados do webhook criado + secret gerada
+
+    opt Rotação de secret pelo cliente
+        User->>API: Solicita rotação de secret do webhook (JWT)
+        API->>API: Gera nova secret e define validade paralela de 24h para a anterior
+        API->>DB: Atualiza secret ativa e mantém anterior em grace period (24h)
+        DB-->>API: Confirma atualização
+        API-->>User: Retorna nova secret (antiga segue válida por 24h)
+    end
+```
+
+### Fluxo 2 — Mudança de Status, Filtragem na Outbox, Entrega e Resiliência
 
 ```mermaid
 sequenceDiagram
     participant Op as Operador / Admin
     participant API as API REST (OMS)
-    participant DB as MySQL (Orders / Outbox / DLQ)
+    participant DB as MySQL (Orders / Webhooks / Outbox / DLQ)
     participant W as Worker de Webhooks (Polling 2s)
     participant B2B as Endpoint HTTPS Cliente B2B
 
     Op->>API: Solicita mudança de status do pedido (JWT)
-    API->>DB: Transação única: atualiza pedido, histórico, estoque e insere evento filtrado (snapshot) na Outbox
+    API->>DB: Inicia transação única: atualiza pedido, histórico e estoque
+    API->>DB: Consulta webhooks ativos do customer que assinam o novo status
+    DB-->>API: Retorna webhooks assinantes
+    opt Há pelo menos 1 webhook assinante para o novo status
+        API->>DB: Insere evento com snapshot na Outbox (se não houver, não insere)
+    end
     DB-->>API: Commit atômico
     API-->>Op: Confirma atualização de status
 
     loop Polling a cada 2 segundos
         W->>DB: Busca lote de eventos pendentes mais antigos
-        DB-->>W: Retorna eventos pendentes
+        DB-->>W: Retorna eventos pendentes e secret do endpoint
         W->>B2B: Envia notificação HTTPS assinada (HMAC-SHA256 + X-Event-Id)
         alt Entrega bem-sucedida
             B2B-->>W: Confirmação HTTP 2xx
