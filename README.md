@@ -23,6 +23,10 @@
   - **Cobertura geral:** **88,5%** (54 de 61 itens identificáveis; todos os 6 ADRs entre 81,8% e 92,3%, acima da meta de ≥ 80%).
   - **Fontes:** **79,6% `TRANSCRICAO`** (43 linhas válidas no formato `[hh:mm] Nome`, meta ≥ 70%) e **11 linhas `CODIGO`** (11 arquivos reais verificados, meta ≥ 5).
   - **Auditoria anti-alucinação:** **0 itens sem origem verificável**; os 7 itens deixados sem linha própria são apenas ponteiros de questões em aberto para o RFC/FDD ou referências cruzadas já rastreadas em outro ADR.
+4. Criar e executar o prompt que gera RFC (Request for Comments) (`prompts/gerar.rfc.md`)
+  - Conferir prompt e analisar RFC gerada
+  - Conferir se RFC está conforme checklist do enunciado
+  - Conferir se cada RFC responde a questão principal **Como vamos implementar essa decisão?** e se não há informações que extrapolem o escopo do RFC, tais como detalhes de implementação que deveriam constar em um FDD.
 
 ## Prompts customizados
 
@@ -49,6 +53,14 @@ O prompt `prompts/gerar.adrs.md` foi construído com apoio da IA a partir do req
 ### Prompt de geração do Tracker de Rastreabilidade
 
 O prompt `prompts/gerar.tracker.rastreabilidade.md` audita incrementalmente os documentos do pacote contra `TRANSCRICAO.md` e o código base, atualiza a tabela em `docs/TRACKER.md` no formato exigido pelo enunciado e salva em `.generated/` um relatório em Markdown com cobertura por arquivo, itens excluídos e auditoria anti-alucinação (itens sem origem verificável).
+
+### Prompt de geração do RFC (Request for Comments)
+
+O prompt `prompts/gerar.rfc.md` foi elaborado com apoio da IA seguindo a mesma estrutura de `prompts/gerar.documento.contexto.arquitetural.md`, usando como entradas `TRANSCRICAO.md`, o Documento de Contexto Arquitetural, o código-fonte (somente leitura) e os 6 ADRs oficiais em `docs/adrs/`.
+
+Ele foi desenhado diretamente sobre o **Requisito 2** de `EnunciadoDesafio.md`: operar na altura de **Arquitetura** respondendo **"Como pretendemos resolver, e o que ainda está em aberto?"**, de forma concisa (**2 a 4 páginas**) e sem duplicar o detalhamento de implementação do FDD, cobrindo obrigatoriamente Metadados (com os participantes da reunião como revisores), Resumo Executivo, Contexto e Problema, Proposta Técnica, Fluxos e Diagramas (diagrama de sequência em Mermaid), Alternativas Consideradas (pelo menos 2 descartadas com trade-offs), Questões em Aberto (pelo menos 2 pontos não decididos ou adiados), Impacto e Riscos e Decisões Relacionadas (com links para os ADRs).
+
+Como **Persona e Escopo**, foi escolhida uma **Staff Software Engineer / Tech Lead especialista em Arquitetura de Backend e Sistemas Distribuídos**, por representar o papel real de quem submete uma proposta técnica à revisão por pares (alinhado à condução da Larissa na reunião) — mantendo visão arquitetural de ponta a ponta, clareza de trade-offs e transparência sobre riscos e pendências abertas sem descer ao nível de código do FDD.
 
 ## Iterações e ajustes
 
@@ -78,6 +90,16 @@ Após criar/editar a tabela de rastreabilidade, gerar um relatório informando:
 ```
 
 - Depois, esse prompt foi melhorado com ajuda da IA tendo como base `EnunciadoDesafio.md` e consolidado em `prompts/gerar.tracker.rastreabilidade.md` para funcionar de forma incremental (preservando linhas ao adicionar RFC, FDD e PRD), exigir validação literal de timestamps/caminhos reais, incluir seção de auditoria anti-alucinação e salvar o relatório automaticamente em `.generated/`.
+
+### Prompt de geração do RFC (Request for Comments)
+
+- A primeira versão do prompt gerou de início um bom RFC, necessitando apenas de alguns refinamentos no prompt e correções pontuais no `docs/RFC.md` com auxílio da IA:
+
+**Refinamentos no prompt (`prompts/gerar.rfc.md`):** remoção de `(TL;DR)` no título do Resumo Executivo, explicitação da sigla **Order Management System (OMS)** e criação da seção dedicada `Fluxos e Diagramas`.
+
+**Correções de fidelidade à transcrição em `docs/RFC.md`:**
+  - Remoção da sigla `RBAC` (não dita na reunião) e correção da imprecisão que misturava restrição por role com isolamento por cliente no recorte de fora de escopo do CRUD de webhooks.
+  - Remoção de extrapolações operacionais não mencionadas na reunião (*"monitoramento"* e *"reinício automático"*) e de detalhe de variável de ambiente (`DATABASE_URL`) em *Impactos no sistema existente*, mantendo apenas o processo separado sobre a mesma stack e o mesmo banco com instância própria de `PrismaClient`.
 
 
 ## Como navegar a entrega
