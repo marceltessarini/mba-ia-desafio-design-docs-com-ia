@@ -34,3 +34,13 @@ Como **Persona e Escopo**, foi escolhida uma **Staff Software Engineer / Tech Le
 
 ### Prompt de geração de FDD (Feature Design Document)
 
+O prompt `prompts/gerar.fdd.md` foi construído com apoio da IA a partir do requisitos e critérios de aceite de `EnunciadoDesafio.md` tendo como contexto:
+- Documento de Contexto Arquitetural
+- A transcrição
+- Código-fonte
+- As ARDs
+- O RFC
+
+A definição detalhada do que cada seção de `docs/FDD.md` deve conter foi extraída do [prompt de geração de FDD fornecido pelo professor](https://devfullcycle.notion.site/Prompt-para-gera-o-de-um-FDD-29f1423c03888050adf3f00cf08646f2) e combinada ao **Requisito 3 (FDD da feature)** de `EnunciadoDesafio.md` — estruturada no formato de prompt especialista para operar na altura de **Implementação** (*"Como construir, em detalhe?"*), cobrindo as 12 seções obrigatórias (incluindo **Integração com o Sistema Existente** com caminhos reais do repositório, contratos HTTP com payloads de exemplo e status codes, e matriz de erros no padrão `WEBHOOK_*`).
+
+Como **Persona e Escopo**, foi definido um **Engenheiro de Software Principal (*Principal Backend Engineer*) especialista em Node.js, TypeScript, Express, Prisma/MySQL e Sistemas Distribuídos**, com regras explícitas de fidelidade às fontes: distinguir arquivos `(existente)` de `(novo — a criar)` e sinalizar qualquer convenção adotada para pontos abertos do RFC como premissa técnica sujeita a confirmação.

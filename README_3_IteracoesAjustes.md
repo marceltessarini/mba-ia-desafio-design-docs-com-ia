@@ -41,5 +41,18 @@ Após criar/editar a tabela de rastreabilidade, gerar um relatório informando:
 
 - Na revisão visual da seção **5. Fluxos e Diagramas**, identifiquei que o diagrama de sequência único omitia o cadastro do webhook/entrega da secret e deixava implícita a filtragem por status na inserção da outbox. A seção foi dividida em dois diagramas de sequência complementares: **Fluxo 1** (cadastro via API com URL `https`, lista de status, geração/retorno da secret única e rotação com *grace period* de 24h) e **Fluxo 2** (mudança de status explicitando a consulta aos webhooks assinantes antes da inserção condicional na outbox, polling de 2s, disparo assinado, retry/DLQ e replay `ADMIN`).
 
+### Prompt de geração de FDD e o arquivo FDD
+- A primeira versão do prompt gerou um FDD bem estruturado, mas exigiu uma rodada de limpeza contra extrapolações vindas do template genérico do curso, tanto em `prompts/gerar.fdd.md` quanto na regeração de `docs/FDD.md`:
+
+**Refinamentos no prompt (`prompts/gerar.fdd.md`):**
+  - Remoção de menções a diretórios temporários (`v1/`, `v2/`, `v3/`) e da referência inexistente a `HLD` (recontextualizada para `docs/RFC.md`, os 6 ADRs e o OMS existente).
+  - Padronização dos estados da outbox de português (`pendente, processando, falhou, entregue`) para o enum `UPPER_SNAKE_CASE` em inglês do projeto (`PENDING`, `PROCESSING`, `FAILED`, `DELIVERED`), ajuste replicado também em `docs/RFC.md` e `docs/TRACKER.md`.
+  - Sinalização explícita da tabela `webhook_deliveries` como premissa técnica vinculada à Questão #8 do RFC (pois apenas `webhook_outbox` e `webhook_dead_letter` foram nomeadas na reunião).
+  - Corte de itens herdados do template do curso sem origem na reunião (*circuit breaker*, cache dedicado, plano de contingência/runbooks e políticas prescritivas de amostragem, cardinalidade, alertas e painéis).
+
+**Correção de fidelidade em `docs/FDD.md` (Seção 8 — Observabilidade):**
+  - Na 1ª geração, a inclusão de instruções sobre **métricas, spans de tracing e alertas** induziu o modelo a gerar conteúdo não discutido em `TRANSCRICAO.md` e inexistente no código-fonte, incluindo menções a **Prometheus**, **OpenTelemetry**, *gauges* e contadores.
+  - Constatado que a reunião citou **somente logs** (`Pino`, log de auditoria no replay `ADMIN` e proteção contra vazamento de secret), a Seção 8 de `prompts/gerar.fdd.md` foi restringida exclusivamente a logs (`Pino`, `X-Request-Id`, diferenciação de `base.service` entre API/worker e extensão de `redactPaths`), e `docs/FDD.md` foi regerado sem essas extrapolações.
+
 
 ## Como navegar a entrega
