@@ -1,7 +1,7 @@
 # Tracker de Rastreabilidade
 
 > Mapeamento de rastreabilidade dos documentos do pacote de design docs contra `TRANSCRICAO.md` e o código-fonte do repositório base.
-> **Escopo atual preenchido:** `docs/adrs/ADR-*.md` (6 ADRs finais) e `docs/RFC.md`. `docs/FDD.md` e `docs/PRD.md` ainda estão em template e serão incorporados incrementalmente.
+> **Escopo atual preenchido:** `docs/adrs/ADR-*.md` (6 ADRs finais), `docs/RFC.md` e `docs/FDD.md`. `docs/PRD.md` ainda está em template e será incorporado incrementalmente.
 
 | ID | Documento | Tipo | Conteúdo (resumo) | Fonte | Localização |
 | --- | --- | --- | --- | --- | --- |
@@ -108,3 +108,70 @@
 | RFC-RSK-03 | `docs/RFC.md` | Risco | Remoção física em `CustomerService.delete` (e ausência de lock concorrente em `OrderService.changeStatus`), trazendo risco de integridade referencial e ordenação em transições simultâneas | CODIGO | `src/modules/customers/customer.service.ts` |
 | RFC-RSK-04 | `docs/RFC.md` | Risco | Crescimento contínuo da outbox (sem arquivamento automático) e risco operacional de subir mais de 1 réplica do worker quebrando a ordenação implícita por `order_id` | TRANSCRICAO | `[09:12] Diego` |
 | RFC-RSK-05 | `docs/RFC.md` | Risco | Clientes B2B sem deduplicação idempotente por `X-Event-Id` podem sofrer processamento duplicado durante retries ou replays | TRANSCRICAO | `[09:24] Diego` |
+| FDD-CTX-01 | `docs/FDD.md` | Requisito Funcional | Eliminar polling periódico em `GET /api/v1/orders` dos clientes B2B Atlas Comercial, MaxDistribuição e Nova Cargo com notificações de mudança de status de pedidos | TRANSCRICAO | `[09:00] Marcos` |
+| FDD-MET-01 | `docs/FDD.md` | Métrica | Latência de entrega ponta a ponta abaixo de 10s (pior caso de 2s de espera de polling aceito) | TRANSCRICAO | `[09:02] Marcos` |
+| FDD-NFR-01 | `docs/FDD.md` | Requisito Não Funcional | Timeout HTTP rígido de 10s nas chamadas outbound do worker, tratando estouro como falha elegível a retry | TRANSCRICAO | `[09:42] Diego` |
+| FDD-NFR-02 | `docs/FDD.md` | Requisito Não Funcional | Limite máximo de 64KB para o payload do evento, falhando explicitamente com erro sem truncamento | TRANSCRICAO | `[09:24] Larissa` |
+| FDD-NFR-03 | `docs/FDD.md` | Requisito Não Funcional | Obrigatoriedade de TLS (`https`) nas URLs de webhook, rejeitando URLs `http` na validação | TRANSCRICAO | `[09:23] Sofia` |
+| FDD-RES-01 | `docs/FDD.md` | Restrição | Escopo exclusivamente outbound na v1 (webhooks inbound explicitamente fora de escopo) | TRANSCRICAO | `[09:02] Marcos` |
+| FDD-RES-02 | `docs/FDD.md` | Restrição | Prazo estimado de 3 sprints com reserva mínima obrigatória de 2 dias úteis para revisão de Segurança (HMAC e geração de secret) antes do deploy | TRANSCRICAO | `[09:46] Sofia` |
+| FDD-RES-03 | `docs/FDD.md` | Restrição | Arquivamento automático de registros entregues na `webhook_outbox` (~30 dias) explicitamente fora de escopo na v1 | TRANSCRICAO | `[09:08] Diego` |
+| FDD-RES-04 | `docs/FDD.md` | Restrição | Múltiplos workers em paralelo, particionamento por `order_id`, lock pessimista e ordenação global adiados (operação *single-worker* na v1) | TRANSCRICAO | `[09:13] Diego` |
+| FDD-RES-05 | `docs/FDD.md` | Restrição | Notificação por e-mail como fallback, dashboard visual/frontend e *rate limiting* de saída (mantido em observação) fora de escopo na v1 | TRANSCRICAO | `[09:48] Larissa` |
+| FDD-RES-06 | `docs/FDD.md` | Restrição | Restrição de acesso por role no CRUD de webhooks adiada (aberto a qualquer role autenticada nesta fase) | TRANSCRICAO | `[09:37] Sofia` |
+| FDD-DEC-01 | `docs/FDD.md` | Decisão | Tabela `webhooks` armazenando URL, secret única por endpoint, `customer_id`, lista de status assinados e estado ativo | TRANSCRICAO | `[09:21] Bruno` |
+| FDD-DEC-02 | `docs/FDD.md` | Decisão | Tabela `webhook_outbox` no MySQL gravada dentro da mesma transação SQL de `OrderService.changeStatus` com atomicidade de commit/rollback | TRANSCRICAO | `[09:06] Diego` |
+| FDD-DEC-03 | `docs/FDD.md` | Decisão | Índices obrigatórios em `webhook_outbox` sobre o campo `status` (`PENDING`, `PROCESSING`, `FAILED`, `DELIVERED`) e `created_at` | TRANSCRICAO | `[09:08] Diego` |
+| FDD-DEC-04 | `docs/FDD.md` | Decisão | Adoção de chaves primárias UUID nas tabelas de webhooks e outbox seguindo o padrão do projeto | TRANSCRICAO | `[09:51] Larissa` |
+| FDD-DEC-05 | `docs/FDD.md` | Decisão | Filtragem pelos status assinados pelos webhooks ativos do cliente na inserção da outbox, evitando gravar linhas sem assinantes | TRANSCRICAO | `[09:34] Bruno` |
+| FDD-DEC-06 | `docs/FDD.md` | Decisão | Persistência do snapshot enxuto do payload renderizado no momento da inserção na outbox, preservando o estado do pedido naquele instante | TRANSCRICAO | `[09:52] Larissa` |
+| FDD-DEC-07 | `docs/FDD.md` | Decisão | Tabela separada `webhook_dead_letter` armazenando payload, motivo da falha e timestamp após esgotamento das tentativas | TRANSCRICAO | `[09:18] Diego` |
+| FDD-DEC-08 | `docs/FDD.md` | Decisão | Entrypoint separado `src/worker.ts` com script `npm run worker` para execução do consumidor de webhooks fora da API | TRANSCRICAO | `[09:11] Larissa` |
+| FDD-DEC-09 | `docs/FDD.md` | Decisão | Loop de polling do worker a cada 2 segundos em lote pequeno ordenado por eventos pendentes mais antigos (`created_at`) | TRANSCRICAO | `[09:09] Diego` |
+| FDD-DEC-10 | `docs/FDD.md` | Decisão | Política de retry com backoff exponencial de 5 tentativas (`1m / 5m / 30m / 2h / 12h`, janela ~15h cobrindo manutenções de ~2h) antes do envio para DLQ | TRANSCRICAO | `[09:17] Diego` |
+| FDD-DEC-11 | `docs/FDD.md` | Decisão | Garantia de entrega *at-least-once* com UUID imutável em `X-Event-Id` para deduplicação pelo receptor | TRANSCRICAO | `[09:25] Diego` |
+| FDD-DEC-12 | `docs/FDD.md` | Decisão | Reuso integral do logger `Pino` do projeto na API e no worker sem introduzir nova biblioteca de logging | TRANSCRICAO | `[09:29] Bruno` |
+| FDD-DEC-13 | `docs/FDD.md` | Decisão | Log estruturado de auditoria obrigatório no replay manual de DLQ identificando o administrador (`ADMIN`) executor | TRANSCRICAO | `[09:36] Sofia` |
+| FDD-DEC-14 | `docs/FDD.md` | Decisão | Estruturação do módulo `src/modules/webhooks/` seguindo a convenção de `controller`, `service`, `repository`, `routes` e `schemas` da codebase | TRANSCRICAO | `[09:27] Bruno` |
+| FDD-DEC-15 | `docs/FDD.md` | Decisão | Lógica de processamento do worker organizada dentro do módulo de webhooks (`webhook.processor.ts` ou `webhook.worker.ts`) com entrypoint em `src/worker.ts` | TRANSCRICAO | `[09:28] Bruno` |
+| FDD-DEC-16 | `docs/FDD.md` | Decisão | Instância dedicada de `PrismaClient` no processo worker conectando ao mesmo banco MySQL da API | TRANSCRICAO | `[09:30] Bruno` |
+| FDD-DEC-17 | `docs/FDD.md` | Decisão | Isolamento do worker em processo separado da API HTTP para evitar queda do processamento durante reinicializações da API | TRANSCRICAO | `[09:11] Diego` |
+| FDD-DEC-18 | `docs/FDD.md` | Decisão | Documentação destacada no portal de desenvolvedor sobre semântica *at-least-once* e deduplicação por `X-Event-Id` | TRANSCRICAO | `[09:26] Marcos` |
+| FDD-CTR-01 | `docs/FDD.md` | Contrato | `POST /api/v1/webhooks` para cadastro de webhook com URL `https` e lista de status assinados, gerando e retornando secret única na criação | TRANSCRICAO | `[09:31] Marcos` |
+| FDD-CTR-02 | `docs/FDD.md` | Contrato | Operações `GET /api/v1/webhooks`, `PATCH /api/v1/webhooks/:id` e `DELETE /api/v1/webhooks/:id` para listar por cliente, editar e remover webhooks | TRANSCRICAO | `[09:33] Bruno` |
+| FDD-CTR-03 | `docs/FDD.md` | Contrato | Endpoint `POST /api/v1/webhooks/:id/rotate-secret` para rotação de secret via API com *grace period* de 24 horas mantendo a chave anterior válida em paralelo | TRANSCRICAO | `[09:21] Sofia` |
+| FDD-CTR-04 | `docs/FDD.md` | Contrato | `GET /api/v1/webhooks/:id/deliveries` retornando histórico recente (~últimas 100 entregas) com sucesso/falha, payload, response e tempo de resposta | TRANSCRICAO | `[09:34] Marcos` |
+| FDD-CTR-05 | `docs/FDD.md` | Contrato | `POST /api/v1/admin/webhooks/dead-letter/:id/replay` restrito a `ADMIN` para devolver evento da DLQ para a outbox como `PENDING` | TRANSCRICAO | `[09:35] Diego` |
+| FDD-CTR-06 | `docs/FDD.md` | Contrato | Headers outbound `Content-Type: application/json`, `X-Event-Id`, `X-Signature` e `X-Timestamp` enviados pelo worker nas notificações HTTPS | TRANSCRICAO | `[09:44] Diego` |
+| FDD-CTR-07 | `docs/FDD.md` | Contrato | Header `X-Webhook-Id` incluído nas entregas outbound para identificar qual endpoint cadastrado recebeu a notificação | TRANSCRICAO | `[09:44] Sofia` |
+| FDD-CTR-08 | `docs/FDD.md` | Contrato | Payload JSON enxuto de entrega (`event_id`, `event_type: "order.status_changed"`, `timestamp` ISO 8601, `order_id`, `order_number`, `from_status`, `to_status`, `customer_id`, `total_cents`) excluindo `items` | TRANSCRICAO | `[09:43] Diego` |
+| FDD-CTR-09 | `docs/FDD.md` | Contrato | Cálculo e envio de assinatura `HMAC-SHA256` sobre o corpo da requisição no header `X-Signature` | TRANSCRICAO | `[09:20] Sofia` |
+| FDD-CTR-10 | `docs/FDD.md` | Contrato | Assinatura de interface interna `publishWebhookEvent(tx, order, fromStatus, toStatus)` recebendo apenas `tx` para desacoplamento de `OrderService` | TRANSCRICAO | `[09:41] Bruno` |
+| FDD-CTR-11 | `docs/FDD.md` | Contrato | Autenticação do CRUD de webhooks via JWT com `customer_id` informado explicitamente na requisição (não extraído do JWT) | TRANSCRICAO | `[09:32] Larissa` |
+| FDD-ERR-01 | `docs/FDD.md` | Erro | Classes de erro do domínio herdando de `AppError` com códigos literais `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL` e `WEBHOOK_SECRET_REQUIRED` | TRANSCRICAO | `[09:28] Bruno` |
+| FDD-ERR-02 | `docs/FDD.md` | Erro | Convenção obrigatória de prefixo `WEBHOOK_` para todos os códigos de erro do módulo de webhooks | TRANSCRICAO | `[09:29] Larissa` |
+| FDD-ERR-03 | `docs/FDD.md` | Erro | Erro explícito (`WEBHOOK_PAYLOAD_TOO_LARGE`) sem truncamento quando payload excede 64KB, causando rollback da transação | TRANSCRICAO | `[09:23] Sofia` |
+| FDD-RSK-03 | `docs/FDD.md` | Risco | Histórico real de vazamento de secret em log de cliente, motivando secret por endpoint e proteção contra exposição em logs | TRANSCRICAO | `[09:22] Diego` |
+| FDD-RSK-04 | `docs/FDD.md` | Risco | Risco operacional de subir mais de 1 réplica do worker quebrar a ordenação implícita por `order_id` na v1 | TRANSCRICAO | `[09:12] Diego` |
+| FDD-RSK-05 | `docs/FDD.md` | Risco | Risco de processamento duplicado nos clientes B2B caso não implementem deduplicação idempotente por `X-Event-Id` | TRANSCRICAO | `[09:24] Diego` |
+| FDD-COD-01 | `docs/FDD.md` | Contexto de Código | Extensão de `OrderService.changeStatus` dentro de `this.prisma.$transaction(async (tx) => ...)` invocando `publishWebhookEvent` atomicamente com pedido, histórico e estoque (sem lock concorrente) | CODIGO | `src/modules/orders/order.service.ts` |
+| FDD-COD-02 | `docs/FDD.md` | Contexto de Código | Reutilização da máquina de estados `OrderStatus` (`canTransition`, `shouldDebitStock`, `shouldReplenishStock`) na validação dos status assináveis | CODIGO | `src/modules/orders/order.status.ts` |
+| FDD-COD-03 | `docs/FDD.md` | Contexto de Código | Extensão de `buildApiRouter` em `src/routes/index.ts` para registrar o roteador de webhooks e o sub-roteador administrativo sob `/api/v1` | CODIGO | `src/routes/index.ts` |
+| FDD-COD-04 | `docs/FDD.md` | Contexto de Código | Extensão de `buildControllers(prisma)` em `src/app.ts` para instanciar o módulo de webhooks e compatibilidade com `express.json({ limit: '1mb' })` | CODIGO | `src/app.ts` |
+| FDD-COD-05 | `docs/FDD.md` | Contexto de Código | Reutilização da classe base `AppError(message, statusCode, errorCode, details)` para todas as classes de erro `WEBHOOK_*` | CODIGO | `src/shared/errors/app-error.ts` |
+| FDD-COD-06 | `docs/FDD.md` | Contexto de Código | Contorno à limitação de `NotFoundError` (que fixa `errorCode = 'NOT_FOUND'`) via subclasses diretas de `AppError` ou extensão opcional | CODIGO | `src/shared/errors/http-errors.ts` |
+| FDD-COD-07 | `docs/FDD.md` | Contexto de Código | Reutilização sem alteração de `errorMiddleware` para serializar erros `WEBHOOK_*`, `ZodError` e Prisma no envelope `{ error: { code, message, details? } }` | CODIGO | `src/middlewares/error.middleware.ts` |
+| FDD-COD-08 | `docs/FDD.md` | Contexto de Código | Reutilização de `authenticate` (`req.user` sem `customerId`, originando risco *cross-customer* na v1) e `requireRole('ADMIN')` no replay de DLQ | CODIGO | `src/middlewares/auth.middleware.ts` |
+| FDD-COD-09 | `docs/FDD.md` | Contexto de Código | Reutilização do middleware `validate` (Zod) combinada com checagem de domínio `https:` para emitir `WEBHOOK_INVALID_URL` em vez de `VALIDATION_ERROR` | CODIGO | `src/middlewares/validate.middleware.ts` |
+| FDD-COD-10 | `docs/FDD.md` | Contexto de Código | Reutilização sem alteração de `paginated(data, page, pageSize, total)` nas listagens de webhooks e entregas | CODIGO | `src/shared/http/response.ts` |
+| FDD-COD-11 | `docs/FDD.md` | Risco | Extensão obrigatória de `redactPaths` (mascarando `secret`, `previousSecret` e `X-Signature`) e parametrização de `base.service` em `createLogger` para distinguir API e worker | CODIGO | `src/shared/logger/index.ts` |
+| FDD-COD-12 | `docs/FDD.md` | Contexto de Código | Aproveitamento de `X-Request-Id` (`req.id`) injetado por `requestLogger` nos logs de criação, enfileiramento e auditoria de replay | CODIGO | `src/middlewares/request-logger.middleware.ts` |
+| FDD-COD-13 | `docs/FDD.md` | Contexto de Código | Reutilização de `createPrismaClient()` para criar a instância dedicada de `PrismaClient` no processo worker | CODIGO | `src/config/database.ts` |
+| FDD-COD-14 | `docs/FDD.md` | Contexto de Código | Acoplamento de `JWT_SECRET` no carregamento global de `env.ts` e suporte a variáveis opcionais do worker | CODIGO | `src/config/env.ts` |
+| FDD-COD-15 | `docs/FDD.md` | Contexto de Código | Replicação do padrão de bootstrap e *graceful shutdown* (`SIGINT`/`SIGTERM` + `prisma.$disconnect()`) de `src/server.ts` no novo worker | CODIGO | `src/server.ts` |
+| FDD-COD-16 | `docs/FDD.md` | Contexto de Código | Extensão aditiva de `prisma/schema.prisma` com `WebhookOutboxStatus` e novos models em UUID `@db.Char(36)` (e constatação de ausência de vínculo `User <-> Customer`) | CODIGO | `prisma/schema.prisma` |
+| FDD-COD-17 | `docs/FDD.md` | Contexto de Código | Versões reais da stack (`node >= 20` com `fetch`/`node:crypto` nativos, Express `4.21.1`, Prisma `5.22.0`, Zod `3.23.8`, Pino `9.5.0`, `uuid` `11.0.3`, sem novas dependências) e script `worker` | CODIGO | `package.json` |
+| FDD-COD-18 | `docs/FDD.md` | Contexto de Código | Configuração estrita de compilação TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`) aplicada ao módulo de webhooks e ao worker | CODIGO | `tsconfig.json` |
+| FDD-COD-19 | `docs/FDD.md` | Contexto de Código | Infraestrutura MySQL `8.0` (`utf8mb4_unicode_ci`) compartilhada pelo OMS e pelas novas tabelas de webhooks | CODIGO | `docker-compose.yml` |
+| FDD-RSK-01 | `docs/FDD.md` | Risco | Auto-cadastro público em `POST /api/v1/auth/register` aceitando `role: ADMIN`, enfraquecendo a proteção do replay manual de DLQ | CODIGO | `src/modules/auth/auth.routes.ts` |
+| FDD-RSK-02 | `docs/FDD.md` | Risco | Exclusão física em `CustomerService.delete` gerando risco de integridade referencial com registros de webhooks e outbox | CODIGO | `src/modules/customers/customer.service.ts` |

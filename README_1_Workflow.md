@@ -42,3 +42,10 @@
 - Executar o prompt e analisar FDD
 - Conferir se o FDD está conforme checklist do enunciado
 - Conferir se cada FDD responde a questão principal **Como vamos implementar essa decisão?** e se não há informações que extrapolem o escopo do FDD, tais como detalhes de implementação que deveriam constar em um RFC/FDD.
+
+7. Executar o prompt de Tracker de Rastreabilidade (`prompts/gerar.tracker.rastreabilidade.md`) para FDD
+- Atualizar incrementalmente `docs/TRACKER.md` com os itens de `docs/FDD.md` contra `TRANSCRICAO.md` e o código-fonte (preservando intactas as 103 linhas de ADRs e RFC), salvando o relatório de auditoria em `.generated/relatorio.tracker.20261216-155047.md`.
+- **Objetivo de rastreabilidade do FDD atingido** (metas do enunciado superadas):
+  - **Cobertura:** **89,3%** no FDD (67 de 75 itens identificáveis; consolidado em `docs/TRACKER.md`: **94,4%**, 170 de 180 itens, acima da meta de ≥ 80%).
+  - **Fontes:** **68,7% `TRANSCRICAO`** no FDD (46 linhas `[hh:mm] Nome`; consolidado: **75,9%**, 129 de 170 linhas, meta ≥ 70%) e **21 linhas `CODIGO`** no FDD (consolidado: **41 linhas** de arquivos reais verificados, meta ≥ 5).
+  - **Auditoria anti-alucinação:** **0 decisões, requisitos, métricas ou caminhos fabricados**; os 8 itens deixados fora da tabela correspondem às 7 premissas técnicas herdadas das Questões em Aberto `#2` a `#8` do RFC e aos 5 códigos `WEBHOOK_*` derivados por convenção, mantidos fora para não fabricar timestamps.
