@@ -1,7 +1,7 @@
 # Tracker de Rastreabilidade
 
 > Mapeamento de rastreabilidade dos documentos do pacote de design docs contra `TRANSCRICAO.md` e o código-fonte do repositório base.
-> **Escopo atual preenchido:** `docs/adrs/ADR-*.md` (6 ADRs finais), `docs/RFC.md` e `docs/FDD.md`. `docs/PRD.md` ainda está em template e será incorporado incrementalmente.
+> **Escopo atual preenchido:** pacote completo — `docs/adrs/ADR-*.md` (6 ADRs finais), `docs/RFC.md`, `docs/FDD.md` e `docs/PRD.md`.
 
 | ID | Documento | Tipo | Conteúdo (resumo) | Fonte | Localização |
 | --- | --- | --- | --- | --- | --- |
@@ -175,3 +175,52 @@
 | FDD-COD-19 | `docs/FDD.md` | Contexto de Código | Infraestrutura MySQL `8.0` (`utf8mb4_unicode_ci`) compartilhada pelo OMS e pelas novas tabelas de webhooks | CODIGO | `docker-compose.yml` |
 | FDD-RSK-01 | `docs/FDD.md` | Risco | Auto-cadastro público em `POST /api/v1/auth/register` aceitando `role: ADMIN`, enfraquecendo a proteção do replay manual de DLQ | CODIGO | `src/modules/auth/auth.routes.ts` |
 | FDD-RSK-02 | `docs/FDD.md` | Risco | Exclusão física em `CustomerService.delete` gerando risco de integridade referencial com registros de webhooks e outbox | CODIGO | `src/modules/customers/customer.service.ts` |
+| PRD-CTX-01 | `docs/PRD.md` | Contexto de Código | Feature entregue como evolução do Order Management System (OMS) existente (usuários, clientes B2B, produtos, estoque e pedidos), hoje sem mecanismo de eventos, filas ou notificações externas | CODIGO | `prisma/schema.prisma` |
+| PRD-CTX-02 | `docs/PRD.md` | Requisito Funcional | Demanda formal de 3 clientes B2B (Atlas Comercial, MaxDistribuição e Nova Cargo) por notificações em tempo real de mudança de status, eliminando polling em `GET /orders` e mitigando risco comercial de migração da Atlas Comercial até o fim do trimestre | TRANSCRICAO | `[09:00] Marcos` |
+| PRD-CTX-03 | `docs/PRD.md` | Restrição | Meta comercial de entrega da solução até fim de novembro para a Atlas Comercial | TRANSCRICAO | `[09:45] Marcos` |
+| PRD-CTX-04 | `docs/PRD.md` | Risco | Histórico real de janelas de manutenção planejada de ~2 horas nos servidores de clientes B2B, exigindo tolerância a indisponibilidades temporárias | TRANSCRICAO | `[09:16] Diego` |
+| PRD-CTX-05 | `docs/PRD.md` | Risco | Histórico real de cliente vazando credencial (secret) em log de aplicação, reforçando secret única por endpoint e troca segura de chave | TRANSCRICAO | `[09:22] Diego` |
+| PRD-CTX-06 | `docs/PRD.md` | Requisito Funcional | Usuários autenticados que representam clientes operam a configuração de webhooks diretamente pela API REST do OMS | TRANSCRICAO | `[09:32] Marcos` |
+| PRD-MET-01 | `docs/PRD.md` | Métrica | Latência de entrega das notificações abaixo de 10 segundos em operação normal (expectativa de "tempo real" dos clientes B2B) | TRANSCRICAO | `[09:02] Marcos` |
+| PRD-MET-02 | `docs/PRD.md` | Métrica | Ciclo de leitura por polling de 2 segundos aceito por Produto (latência mínima de 2s no pior caso) | TRANSCRICAO | `[09:10] Larissa` |
+| PRD-MET-03 | `docs/PRD.md` | Métrica | Prazo estimado de entrega completa em 3 sprints (incluindo integração, testes ponta a ponta e revisão de Segurança) | TRANSCRICAO | `[09:46] Larissa` |
+| PRD-MET-04 | `docs/PRD.md` | Métrica | Reserva mínima obrigatória de 2 dias úteis para revisão de Segurança (HMAC e geração de secret) antes do deploy | TRANSCRICAO | `[09:46] Sofia` |
+| PRD-MET-05 | `docs/PRD.md` | Métrica | Janela de retentativas automáticas de 5 tentativas com backoff exponencial (`1m / 5m / 30m / 2h / 12h`, total ~15 horas) | TRANSCRICAO | `[09:17] Diego` |
+| PRD-MET-06 | `docs/PRD.md` | Métrica | Timeout máximo de 10 segundos por disparo HTTP ao endpoint do cliente | TRANSCRICAO | `[09:42] Diego` |
+| PRD-MET-07 | `docs/PRD.md` | Métrica | *Grace period* de 24 horas mantendo secret antiga e nova válidas em paralelo durante a rotação | TRANSCRICAO | `[09:21] Sofia` |
+| PRD-MET-08 | `docs/PRD.md` | Métrica | Limite máximo de 64KB para o payload do evento, falhando com erro explícito sem truncamento | TRANSCRICAO | `[09:24] Larissa` |
+| PRD-RES-01 | `docs/PRD.md` | Restrição | Webhooks exclusivamente outbound; webhooks inbound descartados (clientes desejam apenas receber notificações) | TRANSCRICAO | `[09:02] Marcos` |
+| PRD-RES-02 | `docs/PRD.md` | Restrição | Dashboard visual / painel frontend fora de escopo desta entrega (projeto separado do time de frontend) | TRANSCRICAO | `[09:40] Larissa` |
+| PRD-RES-03 | `docs/PRD.md` | Restrição | Notificação por e-mail como fallback de falha adiada para fase futura após medir impacto | TRANSCRICAO | `[09:37] Larissa` |
+| PRD-RES-04 | `docs/PRD.md` | Restrição | Arquivamento automático de eventos entregues (~30 dias) explicitamente fora de escopo desta entrega | TRANSCRICAO | `[09:08] Diego` |
+| PRD-RES-05 | `docs/PRD.md` | Restrição | Múltiplos workers em paralelo, particionamento por pedido, lock pessimista e ordenação global adiados para fase futura | TRANSCRICAO | `[09:13] Diego` |
+| PRD-RES-06 | `docs/PRD.md` | Restrição | *Rate limiting* de saída para clientes adiado / mantido em observação nesta entrega | TRANSCRICAO | `[09:39] Diego` |
+| PRD-RES-07 | `docs/PRD.md` | Restrição | Restrição de acesso por role no CRUD de webhooks adiada (qualquer usuário autenticado pode operar nesta fase) | TRANSCRICAO | `[09:37] Sofia` |
+| PRD-RES-08 | `docs/PRD.md` | Restrição | Envio da lista de itens do pedido no payload descartado para manter payload enxuto (clientes consultam detalhes na API de pedidos) | TRANSCRICAO | `[09:43] Diego` |
+| PRD-FR-01 | `docs/PRD.md` | Requisito Funcional | `RF-01` — Cadastro de webhook por cliente via API autenticada (URL HTTPS, lista de status assinados, geração e retorno de secret única pela plataforma) | TRANSCRICAO | `[09:31] Marcos` |
+| PRD-FR-02 | `docs/PRD.md` | Requisito Funcional | `RF-02` — Listagem de webhooks cadastrados por cliente (informando identificador do cliente na requisição, sem expor secret) | TRANSCRICAO | `[09:33] Bruno` |
+| PRD-FR-03 | `docs/PRD.md` | Requisito Funcional | `RF-03` — Edição de configuração de webhook existente (URL HTTPS, lista de status assinados e estado ativo/inativo) | TRANSCRICAO | `[09:33] Bruno` |
+| PRD-FR-04 | `docs/PRD.md` | Requisito Funcional | `RF-04` — Remoção de configuração de webhook existente via API autenticada | TRANSCRICAO | `[09:33] Bruno` |
+| PRD-FR-05 | `docs/PRD.md` | Requisito Funcional | `RF-05` — Rotação de secret de webhook via API mantendo a secret anterior válida em paralelo por *grace period* de 24 horas | TRANSCRICAO | `[09:21] Sofia` |
+| PRD-FR-06 | `docs/PRD.md` | Requisito Funcional | `RF-06` — Registro atômico de eventos na outbox dentro da transação de mudança de status, filtrado pelos status assinados dos webhooks ativos e com snapshot enxuto (<= 64KB) | TRANSCRICAO | `[09:34] Bruno` |
+| PRD-FR-07 | `docs/PRD.md` | Requisito Funcional | `RF-07` — Disparo assíncrono outbound assinado (`HMAC-SHA256`) por worker separado em polling de 2s, com identificador único do evento, timestamp e identificador do webhook | TRANSCRICAO | `[09:09] Diego` |
+| PRD-FR-08 | `docs/PRD.md` | Requisito Funcional | `RF-08` — Retentativa automática com backoff exponencial (`1m / 5m / 30m / 2h / 12h`) e movimentação de falhas permanentes para tabela dedicada de DLQ | TRANSCRICAO | `[09:18] Diego` |
+| PRD-FR-09 | `docs/PRD.md` | Requisito Funcional | `RF-09` — Consulta ao histórico recente de entregas (~últimas 100) exibindo sucesso/falha, payload, resposta e tempo de resposta | TRANSCRICAO | `[09:34] Marcos` |
+| PRD-FR-10 | `docs/PRD.md` | Requisito Funcional | `RF-10` — Replay manual administrativo de eventos da DLQ para a outbox pendente restrito à role `ADMIN` com log obrigatório de auditoria | TRANSCRICAO | `[09:36] Sofia` |
+| PRD-NFR-01 | `docs/PRD.md` | Requisito Não Funcional | Obrigatoriedade de HTTPS (TLS) em todos os endpoints cadastrados, rejeitando URLs `http` na validação | TRANSCRICAO | `[09:23] Sofia` |
+| PRD-NFR-02 | `docs/PRD.md` | Requisito Não Funcional | Assinatura `HMAC-SHA256` sobre o corpo da requisição com secret única por endpoint para autenticidade e integridade | TRANSCRICAO | `[09:20] Sofia` |
+| PRD-NFR-03 | `docs/PRD.md` | Requisito Não Funcional | Reuso exclusivo do logger estruturado já existente no projeto (sem nova biblioteca de logging) | TRANSCRICAO | `[09:29] Bruno` |
+| PRD-NFR-04 | `docs/PRD.md` | Requisito Não Funcional | Consistência atômica entre mudança de status de pedido e gravação do evento na outbox (commit/rollback conjunto) | TRANSCRICAO | `[09:06] Diego` |
+| PRD-NFR-05 | `docs/PRD.md` | Requisito Não Funcional | Isolamento do consumo assíncrono em processo worker separado da API HTTP para não interromper entregas em reinicializações da API | TRANSCRICAO | `[09:11] Diego` |
+| PRD-NFR-06 | `docs/PRD.md` | Requisito Não Funcional | Garantia de entrega *at-least-once* com identificador único de evento para deduplicação no cliente | TRANSCRICAO | `[09:25] Diego` |
+| PRD-NFR-07 | `docs/PRD.md` | Requisito Não Funcional | Ordenação implícita por pedido em modelo de worker único (sem garantia de ordenação global) | TRANSCRICAO | `[09:12] Diego` |
+| PRD-NFR-08 | `docs/PRD.md` | Requisito Não Funcional | Reuso integral dos padrões arquiteturais, de validação, tratamento de erros e logging do OMS existente | TRANSCRICAO | `[09:30] Larissa` |
+| PRD-NFR-09 | `docs/PRD.md` | Requisito Não Funcional | Snapshot renderizado no instante da inserção na outbox preservando o estado do pedido naquele momento | TRANSCRICAO | `[09:52] Larissa` |
+| PRD-DEC-01 | `docs/PRD.md` | Alternativa Descartada | Descarte de disparo HTTP síncrono e de Redis Streams/Cluster em favor de Outbox no MySQL existente | TRANSCRICAO | `[09:07] Diego` |
+| PRD-DEP-01 | `docs/PRD.md` | Decisão | Publicação de documentação destacada no portal de desenvolvedor sobre integração via API, *at-least-once* e deduplicação pelo cliente (Marcos) | TRANSCRICAO | `[09:26] Marcos` |
+| PRD-DEP-02 | `docs/PRD.md` | Requisito Funcional | Identificador de cliente informado explicitamente no body ou path do CRUD (não vem do JWT do operador) | TRANSCRICAO | `[09:32] Larissa` |
+| PRD-RSK-01 | `docs/PRD.md` | Risco | Exposição indevida de privilégio `ADMIN` via auto-cadastro público de usuários no sistema atual, enfraquecendo a proteção do replay da DLQ | CODIGO | `src/modules/auth/auth.routes.ts` |
+| PRD-RSK-02 | `docs/PRD.md` | Risco | Ausência de vínculo entre usuário autenticado no JWT e cliente B2B, permitindo acesso *cross-customer* no CRUD nesta primeira fase | CODIGO | `src/middlewares/auth.middleware.ts` |
+| PRD-RSK-03 | `docs/PRD.md` | Risco | Risco de vazamento de secrets ou assinaturas em logs internos caso o mascaramento de logs (`redactPaths`) não seja ampliado antes do deploy | CODIGO | `src/shared/logger/index.ts` |
+| PRD-RSK-04 | `docs/PRD.md` | Risco | Risco de processamento duplicado nos clientes B2B caso não implementem deduplicação pelo identificador único do evento | TRANSCRICAO | `[09:24] Diego` |
+| PRD-TST-01 | `docs/PRD.md` | Requisito Funcional | Execução de testes ponta a ponta da integração no fluxo de pedidos previstos no planejamento das 3 sprints | TRANSCRICAO | `[09:46] Larissa` |

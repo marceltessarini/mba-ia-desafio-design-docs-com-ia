@@ -49,3 +49,15 @@
   - **Cobertura:** **89,3%** no FDD (67 de 75 itens identificáveis; consolidado em `docs/TRACKER.md`: **94,4%**, 170 de 180 itens, acima da meta de ≥ 80%).
   - **Fontes:** **68,7% `TRANSCRICAO`** no FDD (46 linhas `[hh:mm] Nome`; consolidado: **75,9%**, 129 de 170 linhas, meta ≥ 70%) e **21 linhas `CODIGO`** no FDD (consolidado: **41 linhas** de arquivos reais verificados, meta ≥ 5).
   - **Auditoria anti-alucinação:** **0 decisões, requisitos, métricas ou caminhos fabricados**; os 8 itens deixados fora da tabela correspondem às 7 premissas técnicas herdadas das Questões em Aberto `#2` a `#8` do RFC e aos 5 códigos `WEBHOOK_*` derivados por convenção, mantidos fora para não fabricar timestamps.
+
+8. Criar o prompt que gera PRD (Product Requirements Document)
+- Executar o prompt e analisar PRD
+- Conferir se o PRD está conforme checklist do enunciado
+- Conferir se cada PRD responde a questão principal **Qual o problema que estamos resolvendo para o cliente?** e se não há informações que extrapolem o escopo do PRD, tais como detalhes de implementação que deveriam constar em um RFC/FDD.
+
+9. Executar o prompt de Tracker de Rastreabilidade (`prompts/gerar.tracker.rastreabilidade.md`) para PRD
+- Atualizar incrementalmente `docs/TRACKER.md` com os itens de `docs/PRD.md` contra `TRANSCRICAO.md` e o código-fonte (preservando intactas as 170 linhas de ADRs, RFC e FDD), salvando o relatório de auditoria em `.generated/relatorio.tracker.20261217-091831.md`.
+- **Objetivo de rastreabilidade do PRD e do pacote completo atingido** (metas do enunciado superadas):
+  - **Cobertura:** **96,1%** no PRD (49 de 51 itens identificáveis; consolidado final em `docs/TRACKER.md`: **94,8%**, 219 de 231 itens, acima da meta de ≥ 80%).
+  - **Fontes:** **91,8% `TRANSCRICAO`** no PRD (45 linhas `[hh:mm] Nome`; consolidado final: **79,5%**, 174 de 219 linhas, meta ≥ 70%) e **4 linhas `CODIGO`** no PRD (consolidado final: **45 linhas** de arquivos reais verificados, meta ≥ 5).
+  - **Auditoria anti-alucinação:** **0 decisões, métricas quantitativas, prazos, normas ou requisitos fabricados**; os 2 itens deixados fora da tabela são inferências menores sem fala literal na reunião (variações de borda no CRUD/rotação em `RF-01`/`RF-05` e o desdobramento de *"testes ponta a ponta"* em unitários/integração + validação de rollout na Seção 12).

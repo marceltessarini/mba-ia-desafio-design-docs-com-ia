@@ -54,5 +54,12 @@ Após criar/editar a tabela de rastreabilidade, gerar um relatório informando:
   - Na 1ª geração, a inclusão de instruções sobre **métricas, spans de tracing e alertas** induziu o modelo a gerar conteúdo não discutido em `TRANSCRICAO.md` e inexistente no código-fonte, incluindo menções a **Prometheus**, **OpenTelemetry**, *gauges* e contadores.
   - Constatado que a reunião citou **somente logs** (`Pino`, log de auditoria no replay `ADMIN` e proteção contra vazamento de secret), a Seção 8 de `prompts/gerar.fdd.md` foi restringida exclusivamente a logs (`Pino`, `X-Request-Id`, diferenciação de `base.service` entre API/worker e extensão de `redactPaths`), e `docs/FDD.md` foi regerado sem essas extrapolações.
 
+### Prompt de geração de PRD e o arquivo PRD
+- Antes da geração de `docs/PRD.md`, o prompt `prompts/gerar.prd.md` passou por três ajustes críticos para manter a altura correta de Produto / Negócio e evitar respostas pré-prontas dentro do próprio prompt:
+  - **Remoção de código-fonte e detalhes de implementação:** retirado o item de leitura do código-fonte (`package.json`, `prisma/schema.prisma`, `src/`), a referência obsoleta a `docs/adrs/README.md`, nomes de classes/módulos e headers HTTP literais — mantendo em inglês apenas termos técnicos consolidados e os nomes de status de pedido do domínio (`SHIPPED`, `DELIVERED` etc.).
+  - **Eliminação de pré-respostas no prompt:** na primeira versão, a IA preencheu respostas dentro do próprio prompt (nomes de clientes, metas, lista de requisitos funcionais, itens fora de escopo e riscos), transformando-o em um "mini-PRD". O prompt foi reescrito integralmente para manter **apenas diretrizes, perguntas orientadoras e critérios mínimos**, deixando que todas as respostas fossem extraídas das 4 fontes apenas na execução de `docs/PRD.md`.
+  - **Padronização de vocabulário:** substituição do termo `v1` por *"nesta entrega"* / *"desta entrega"*, mais fiel à linguagem da transcrição.
+- Com esses refinamentos prévios no prompt, `docs/PRD.md` foi gerado na 1ª execução já aprovado em todos os critérios do checklist do enunciado e sem vazamento de detalhes do FDD/código.
+
 
 ## Como navegar a entrega
